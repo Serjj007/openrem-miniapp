@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>OpenREM — прототип MVP</title>
+<style>
+  :root{
+    --bg:#F3EEE5;
+    --card:#FFFFFF;
+    --ink:#17171A;
+    --muted:#6B6A66;
+    --line:#ECE6DC;
+    --mint:#DDEBE1;
+    --mint-ink:#2E7D4F;
+    --arrow:#E9E3D8;
+    --radius:26px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Golos Text","Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% 10%, #2b2b31 0%, transparent 60%),
+      radial-gradient(800px 600px at 90% 90%, #1d1d22 0%, transparent 55%),
+      #151518;
+    color:var(--ink);
+    display:flex; justify-content:center; align-items:stretch;
+    min-height:100vh;
+  }
+
+  /* ===== Left panel (desktop only) ===== */
+  .panel{
+    width:340px; flex:0 0 340px; padding:48px 28px 32px 40px; color:#EDE9E2;
+    display:flex; flex-direction:column; gap:22px;
+  }
+  .logo{display:flex; align-items:center; gap:12px}
+  .logo-badge{width:42px;height:42px;border-radius:13px;background:var(--mint);display:flex;align-items:center;justify-content:center}
+  .logo-name{font-size:24px;font-weight:800;letter-spacing:.2px}
+  .logo-name span{color:#F2B33D}
+  .panel h1{font-size:28px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.3px}
+  .panel p{margin:0;font-size:14.5px;line-height:1.55;color:#A9A59E}
+  .panel .label{font-size:11.5px;text-transform:uppercase;letter-spacing:.12em;color:#86827B;font-weight:700}
+  .seg{display:flex;background:#242429;border-radius:14px;padding:4px;gap:4px}
+  .seg button{flex:1;border:0;background:transparent;color:#A9A59E;padding:10px 6px;border-radius:11px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:.18s}
+  .seg button.on{background:var(--bg);color:var(--ink)}
+  .panel-nav{display:flex;flex-direction:column;gap:8px}
+  .panel-nav button{text-align:left;border:1px solid #2e2e34;background:#1d1d22;color:#DDD9D2;padding:11px 14px;border-radius:12px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:flex;justify-content:space-between;transition:.18s}
+  .panel-nav button:hover{background:#26262c}
+  .panel-nav button b{color:#86827B;font-weight:500}
+  .panel .fine{font-size:12.5px;color:#77736C;line-height:1.5;margin-top:auto}
+
+  /* ===== Phone ===== */
+  .phone{
+    width:420px; max-width:100%; height:min(880px, 94vh); align-self:center; margin:22px 28px 22px 0;
+    background:var(--bg); border-radius:46px; overflow:hidden; position:relative;
+    box-shadow:0 40px 80px rgba(0,0,0,.55), 0 0 0 10px #232327, 0 0 0 11px #34343a;
+    display:flex; flex-direction:column;
+  }
+  .app-header{
+    height:58px; flex:0 0 58px; display:flex; align-items:center; gap:10px; padding:0 14px 0 8px;
+    background:var(--bg); z-index:5;
+  }
+  .icon-btn{
+    width:40px;height:40px;border:0;background:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    color:var(--ink);cursor:pointer;flex:0 0 40px;transition:background .15s;
+  }
+  .icon-btn:hover{background:rgba(0,0,0,.06)}
+  .icon-btn.ghost{opacity:.35;cursor:default}
+  .icon-btn.ghost:hover{background:transparent}
+  .app-title{flex:1;min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app-body{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 20px 34px;scrollbar-width:none}
+  .app-body::-webkit-scrollbar{display:none}
+  .footer-mark{text-align:center;font-size:13px;color:var(--muted);padding:26px 0 4px}
+
+  /* ===== Home ===== */
+  .greet{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:8px 0 20px}
+  .greet h1{font-size:27px;line-height:1.12;font-weight:800;margin:0 0 8px;letter-spacing:-.4px}
+  .greet p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.35;max-width:220px}
+  .mascot{flex:0 0 98px;width:98px;height:98px;border-radius:26px;background:#FBF8F1;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #EFE8DC}
+  .mascot svg{width:82px;height:82px}
+
+  .list-card{background:var(--card);border-radius:var(--radius);padding:6px 0;margin-bottom:18px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+  .list-card > h2{font-size:20px;font-weight:800;margin:14px 20px 4px;letter-spacing:-.2px}
+  .task-row{
+    width:100%; border:0; background:transparent; font:inherit; color:var(--ink); text-align:left;
+    display:flex; align-items:center; gap:14px; padding:13px 18px; cursor:pointer; transition:background .15s;
+  }
+  .task-row + .task-row{position:relative}
+  .task-row + .task-row::before{content:"";position:absolute;left:76px;right:18px;top:0;height:1px;background:var(--line)}
+  .task-row:hover{background:#FAF7F1}
+  .task-row:active{background:#F4EFE6}
+  .task-ico{width:44px;height:44px;flex:0 0 44px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+  .task-ico svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .task-txt{flex:1;min-width:0}
+  .task-title{font-size:15.5px;font-weight:700;line-height:1.25;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .task-sub{font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px}
+  .chev{color:#A7A39B;flex:0 0 auto;font-size:18px;line-height:1}
+  .badge{font-size:10.5px;font-weight:700;letter-spacing:.02em;background:#F7E6CC;color:#8A5A12;border-radius:999px;padding:2px 7px;white-space:nowrap}
+  .all-btn{
+    width:100%;border:0;background:transparent;font:inherit;font-size:15px;font-weight:700;color:var(--ink);
+    padding:16px 18px 12px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;position:relative;
+  }
+  .all-btn::before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:var(--line)}
+  .all-btn:hover{color:#000;text-decoration:underline}
+
+  .trial{background:var(--mint);border-radius:var(--radius);padding:20px 20px 18px;margin-bottom:6px}
+  .trial-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+  .trial-top b{font-size:18.5px;font-weight:800;letter-spacing:-.2px}
+  .trial-top span{font-size:13px;color:#3E5A49;font-weight:600;white-space:nowrap}
+  .trial-sub{font-size:14px;color:#2C3F33;margin-bottom:10px}
+  .trial-sub b{font-weight:800;color:#17231B}
+  .bar{height:8px;border-radius:99px;background:#C9DACC;overflow:hidden;margin-bottom:6px}
+  .bar > i{display:block;height:100%;background:#17171A;border-radius:99px;transition:width .4s}
+  .trial-left{font-size:12px;color:#4A6353;margin-bottom:14px}
+  .pill-btn{
+    width:100%;border:0;border-radius:999px;background:#FFFFFF;color:var(--ink);font:inherit;font-size:15px;font-weight:700;
+    padding:14px 18px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:.15s;
+  }
+  .pill-btn:hover{transform:translateY(-1px)}
+  .pill-btn.dark{background:#111;color:#fff}
+  .help-link{display:block;text-align:center;color:var(--muted);font-size:14px;text-decoration:underline;text-underline-offset:3px;margin-top:22px;background:none;border:0;font-family:inherit;cursor:pointer;width:100%}
+
+  /* ===== Catalog ===== */
+  .page-h1{font-size:32px;line-height:1.08;font-weight:800;letter-spacing:-.6px;margin:10px 0 10px}
+  .page-sub{font-size:15.5px;color:var(--muted);line-height:1.45;margin:0 0 18px}
+  .search{
+    width:100%;border:0;background:#fff;border-radius:16px;padding:14px 16px;font:inherit;font-size:15px;color:var(--ink);
+    margin-bottom:18px;outline:2px solid transparent;box-shadow:0 1px 0 rgba(0,0,0,.02)
+  }
+  .search::placeholder{color:#A7A39B}
+  .search:focus{outline-color:#17171A}
+  .group-title{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8E8A82;margin:6px 6px 8px}
+  .empty{background:#fff;border-radius:20px;padding:18px;font-size:14.5px;color:var(--muted);line-height:1.5}
+
+  /* ===== Skill card ===== */
+  .lang-row{display:flex;justify-content:flex-end;margin:2px 0 14px}
+  .lang{font-size:13px;color:#4A4843;display:inline-flex;align-items:center;gap:6px;background:none;border:0;font-family:inherit;cursor:default}
+  .card-h1{font-size:34px;line-height:1.07;font-weight:800;letter-spacing:-.8px;margin:0 0 14px}
+  .card-desc{font-size:16px;color:#4B4A46;line-height:1.5;margin:0 0 22px}
+  .example{background:#fff;border-radius:24px;padding:20px 22px;margin-bottom:16px}
+  .example h3{font-size:16.5px;font-weight:800;margin:0 0 10px}
+  .example p{margin:0;font-size:15.5px;line-height:1.5;color:#2B2A28}
+  .hint{font-size:13px;color:var(--muted);margin:0 0 22px;padding:0 4px;line-height:1.45}
+  .cta{
+    width:100%;border:0;border-radius:999px;background:#111;color:#fff;font:inherit;
+    height:58px;padding:0 9px 0 24px;display:flex;align-items:center;justify-content:space-between;
+    font-size:16px;font-weight:700;cursor:pointer;transition:transform .15s, background .15s;
+  }
+  .cta:hover{background:#000}
+  .cta:active{transform:scale(.985)}
+  .cta-arrow{width:40px;height:40px;border-radius:50%;background:var(--arrow);color:#17171A;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+
+  /* ===== Tariffs ===== */
+  .plan{background:#fff;border-radius:24px;padding:18px 18px 16px;margin-bottom:12px;border:2px solid transparent}
+  .plan.pop{border-color:#17171A}
+  .plan-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+  .plan-name{font-size:18px;font-weight:800}
+  .plan-price{font-size:18px;font-weight:800;white-space:nowrap}
+  .plan-price small{font-size:12.5px;color:var(--muted);font-weight:600}
+  .plan-cred{font-size:13.5px;color:var(--mint-ink);font-weight:700;margin-bottom:8px}
+  .plan-feat{margin:0 0 12px;padding:0 0 0 18px;font-size:13.5px;color:#4B4A46;line-height:1.5}
+  .plan-btn{width:100%;border:0;border-radius:999px;background:#F3EEE5;color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;padding:12px;cursor:pointer}
+  .plan-btn.dark{background:#111;color:#fff}
+  .plan-btn:disabled{opacity:.55;cursor:default}
+
+  /* ===== Chat ===== */
+  .chat-screen{display:flex;flex-direction:column;height:calc(100% + 40px);margin:-6px -20px -34px;position:relative}
+  .chat-head{display:flex;align-items:center;gap:10px;padding:8px 18px 12px;border-bottom:1px solid var(--line);background:var(--bg);flex:0 0 auto}
+  .chat-ava{width:38px;height:38px;border-radius:50%;background:#FBF8F1;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px #EFE8DC;flex:0 0 38px}
+  .chat-ava svg{width:32px;height:32px}
+  .chat-head b{display:block;font-size:15px;line-height:1.2}
+  .chat-head span{display:block;font-size:12.5px;color:var(--mint-ink);font-weight:600;margin-top:1px}
+  .chat-log{flex:1;overflow-y:auto;padding:16px 16px 12px;display:flex;flex-direction:column;gap:9px;scrollbar-width:none}
+  .chat-log::-webkit-scrollbar{display:none}
+  .bubble{max-width:88%;align-self:flex-start;background:#fff;border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:14.8px;line-height:1.45;color:#1B1A18;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+  .bubble.user{align-self:flex-end;background:#22222A;color:#fff;border-radius:18px 18px 6px 18px;max-width:84%}
+  .chat-note{align-self:center;text-align:center;font-size:12px;color:#8A867E;line-height:1.45;padding:2px 14px;max-width:92%}
+  .step-card{align-self:flex-start;width:88%;background:#fff;border-radius:22px;padding:15px 16px 14px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+  .step-num{font-size:12.5px;font-weight:700;color:var(--mint-ink);margin-bottom:6px}
+  .step-title{font-size:16.5px;font-weight:800;line-height:1.25;margin-bottom:5px}
+  .step-text{font-size:14px;color:var(--muted);line-height:1.45;margin-bottom:12px}
+  .step-btn{width:100%;border:0;border-radius:999px;background:#111;color:#fff;font:inherit;font-size:14.5px;font-weight:700;padding:12px;cursor:pointer;transition:.15s}
+  .step-btn:hover{background:#000}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{border:1px solid #DCD5C9;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;transition:.15s}
+  .chip:hover{background:#F6F1E8}
+  .chip:disabled{opacity:.45;cursor:default}
+  .chat-list{font-size:14.5px;line-height:1.5}
+  .chat-list .lt{font-weight:800;margin-bottom:6px}
+  .chat-list ul{margin:0;padding-left:18px}
+  .chat-list li{margin-bottom:4px}
+  .tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  .tbl td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}
+  .tbl tr:first-child td{border-top:0}
+  .tbl td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:12px}
+  .tbl tr.foot td{border-top:2px solid #17171A;font-weight:800}
+  .tbl-title{font-weight:800;font-size:14.5px;margin-bottom:2px}
+  .quote{border-left:3px solid #17171A;padding:2px 0 2px 12px;font-size:14.5px;line-height:1.5;color:#2B2A28;margin-top:8px}
+  .quote-label{font-size:12.5px;color:var(--muted);font-weight:700;margin-bottom:4px}
+  .status-list{font-size:14.5px;line-height:1.55}
+  .status-line{animation:fadeUp .25s ease both}
+  .actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .act{border:0;border-radius:999px;font:inherit;font-size:13px;font-weight:700;padding:9px 14px;cursor:pointer;transition:.15s}
+  .act.pri{background:#111;color:#fff}
+  .act.pri:hover{background:#000}
+  .act.sec{background:#F3EEE5;color:var(--ink)}
+  .act.sec:hover{background:#E9E2D5}
+  .typing{align-self:flex-start;background:#fff;border-radius:18px;padding:12px 15px;display:flex;gap:4px}
+  .typing i{width:6px;height:6px;border-radius:50%;background:#A7A39B;animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}
+  .typing i:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .chat-input{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding:10px 14px 16px;border-top:1px solid var(--line);background:var(--bg)}
+  .chat-input input{
+    flex:1;min-width:0;border:0;border-radius:999px;background:#fff;padding:13px 16px;font:inherit;font-size:14.5px;color:var(--ink);outline:2px solid transparent;
+  }
+  .chat-input input:focus{outline-color:#17171A}
+  .send{width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:0;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s}
+  .send:disabled{opacity:.4;cursor:default}
+  .send svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .toast{
+    position:absolute;left:50%;bottom:94px;transform:translate(-50%,14px);background:#17171A;color:#fff;
+    font-size:13px;font-weight:600;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;z-index:20;max-width:90%;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width: 900px){
+    body{display:block;background:var(--bg)}
+    .panel{display:none}
+    .phone{width:100%;height:100vh;height:100dvh;max-width:none;border-radius:0;margin:0;box-shadow:none}
+    .chat-log{padding-bottom:16px}
+  }
+</style>
+</head>
+<body>
+
+<aside class="panel">
+  <div class="logo">
+    <div class="logo-badge">
+      <svg width="30" height="30" viewBox="0 0 120 120"><path d="M30 70 Q30 86 60 86 Q90 86 90 70 L90 96 Q90 106 60 106 Q30 106 30 96 Z" fill="#3B6FD4"/><circle cx="60" cy="56" r="30" fill="#F8D8BE"/><circle cx="49" cy="57" r="4" fill="#17171A"/><circle cx="71" cy="57" r="4" fill="#17171A"/><path d="M51 69 Q60 76 69 69" stroke="#17171A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M31 46 Q31 24 60 24 Q89 24 89 46 Z" fill="#F2B33D"/><rect x="24" y="42" width="72" height="9" rx="4.5" fill="#E39B22"/></svg>
+    </div>
+    <div class="logo-name">Open<span>REM</span></div>
+  </div>
+  <h1>ИИ-помощник по ремонту</h1>
+  <p>Кликабельный прототип MVP: главная, каталог задач, карточка навыка, чат-сценарий и тарифы. Telegram и MAX используют одну логику.</p>
+
+  <div>
+    <div class="label" style="margin-bottom:8px">Роль пользователя</div>
+    <div class="seg" id="roleSeg">
+      <button data-role="private" class="on">Частник</button>
+      <button data-role="master">Мастер</button>
+      <button data-role="company">Компания</button>
+    </div>
+  </div>
+
+  <div class="panel-nav">
+    <button data-nav="home">Главная <b>01</b></button>
+    <button data-nav="catalog">Каталог «Что я умею» <b>02</b></button>
+    <button data-nav="tariffs">Тарифы и триал <b>03</b></button>
+  </div>
+
+  <p class="fine">Демо работает без сервера: ответы бота — заранее написанные сценарии. Цены, лимиты и тексты — из пакета документов OpenREM (01-tz, 02-texts, 03-prompts).</p>
+</aside>
+
+<main class="phone" id="phone">
+  <header class="app-header">
+    <button class="icon-btn" id="backBtn" aria-label="Назад">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="app-title" id="appTitle">OpenREM — твой ИИ-помощник по ремонту</div>
+    <button class="icon-btn ghost" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+    </button>
+    <button class="icon-btn ghost" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <div class="app-body" id="appBody"></div>
+  <div class="toast" id="toast"></div>
+</main>
+
+<script>
+/* =========================================================
+   DATA
+   ========================================================= */
+const ICONS = {
+  smeta: '<svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7.5 12.5l2 2M10.5 9.5l2 2M13.5 6.5l2 2"/></svg>',
+  proverka: '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><circle cx="11.5" cy="13.5" r="3"/><path d="M13.8 15.8L16 18"/></svg>',
+  dogovor: '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>',
+  priemka: '<svg viewBox="0 0 24 24"><path d="M4 6l1.6 1.6L8.4 5"/><path d="M4 12l1.6 1.6L8.4 11"/><path d="M4 18l1.6 1.6L8.4 17"/><path d="M11 6h9M11 12h9M11 18h9"/></svg>',
+  raskhody: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
+  dopraboty: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+  kp: '<svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l6.8 2.7L12.5 20z"/><path d="M9.8 13.2L21 3"/></svg>',
+  postavshiku: '<svg viewBox="0 0 24 24"><path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/></svg>'
+};
+
+const SKILLS = [
+  {
+    id:'smeta', group:'remont', icon:'smeta', bg:'#E9E1FB', fg:'#6B4FD8',
+    title:'Смета по замеру',
+    sub:'Надиктуй замер голосом — соберу смету работ и материалов',
+    h1:'Смета по замеру',
+    desc:'Надиктуй замер голосом или напиши цифрами. Соберу смету на материалы и работы с ценами по твоему городу.',
+    example:'Замер ванной: стены 2 × 3 м, высота 2,7 м. Плитка: стены 18 м², пол 6 м². Нужна смета на материалы и работы.',
+    hint:'Можно голосовым — просто надиктуй, что замерил.',
+    script:[
+      {type:'chips', text:'Записал замер: ванная 2 × 3 м, высота 2,7 м · плитка: стены 18 м², пол 6 м². Посчитаю материалы и работы.<div class="chips" data-chips></div>',
+       chips:[{label:'Всё верно'},{label:'Исправить', after:'Хорошо, поправим. Пока считаю по исходному замеру — потом можно будет пересчитать.'}]},
+      {type:'card', step:'1/3', title:'Разбираю замер', text:'Надиктуй, что строим и что уже замерил. Посчитаю материалы и работы.', button:'Дальше →'},
+      {type:'status', items:['✅ Разбираю замер…','✅ Подбираю нормы расхода…','✅ Считаю материалы…','✅ Считаю работы…','✅ Собираю смету…']},
+      {type:'text', html:'Смета готова, Сергей. Ванная 2 × 3 м, высота 2,7 м · стандарт · Москва.'},
+      {type:'table', title:'Итоги сметы', rows:[['Материалы','28 400 – 33 100 ₽'],['Работы','41 200 – 47 800 ₽']], foot:['Итого','69 600 – 80 900 ₽']},
+      {type:'note', text:'Цены — ориентир по региону на 01.01.2027. Не учтено: вывоз мусора, доставка.'},
+      {type:'actions', buttons:[['Скачать PDF','pri','PDF со сметой готов (демо)'],['Скачать Excel','sec','Excel со сметой готов (демо)'],['Сохранить в объект','sec','Смета сохранена в объект «Ванная» (демо)'],['Пересчитать','sec','В боте откроется шаг пересчёта (демо)']]}
+    ]
+  },
+  {
+    id:'proverka_smeta', group:'remont', icon:'proverka', bg:'#DCE9F7', fg:'#3B6FD4',
+    title:'Проверить смету',
+    sub:'Найду завышения и то, что забыли включить',
+    h1:'Проверить смету',
+    desc:'Пришли смету подрядчика файлом, фото или текстом. Найду завышения, дубли и то, что забыли включить.',
+    example:'Прислали смету на ремонт двушки — 1 400 000 ₽. Проверь, где завышено и что забыли?',
+    hint:'Прикрепи PDF, Excel, фото или скопируй таблицу в чат.',
+    script:[
+      {type:'card', step:'1/2', title:'Читаю смету', text:'Проверяю 42 позиции на ремонт двушки. Ищу завышения, дубли и пропуски.', button:'Дальше →'},
+      {type:'status', items:['✅ Читаю документ…','✅ Сверяю цены с рынком…','✅ Ищу пропуски…','✅ Считаю экономию…']},
+      {type:'text', html:'Готово. Нашёл <b>3 позиции выше рынка</b> и <b>2 пропуска</b>. Потенциальная экономия: <b>86 000 – 112 000 ₽</b>.'},
+      {type:'list', title:'Что нашёл', items:[
+        'Демонтаж плитки — 900 ₽/м², по рынку 550–700 ₽/м² (п. 4.2)',
+        'Штукатурка стен — объём завышен на 12 м² (п. 3.1)',
+        'Дубль позиции «Укладка плитки» (п. 6.4)',
+        'Не учтены: гидроизоляция санузла, грунтовка'
+      ]},
+      {type:'note', text:'Цены — ориентир по региону на 01.01.2027. Это не оферта и не заключение строительной экспертизы.'},
+      {type:'actions', buttons:[['Скачать отчёт PDF','pri','Отчёт «Разбор сметы» готов (демо)'],['Вопросы подрядчику','sec','Список вопросов скопирован (демо)'],['Сохранить в объект','sec','Отчёт сохранён в объект (демо)']]}
+    ]
+  },
+  {
+    id:'dogovor', group:'remont', icon:'dogovor', bg:'#DCE9F7', fg:'#3B6FD4',
+    title:'Разобрать договор',
+    sub:'Сроки, оплата и штрафы — простыми словами',
+    h1:'Разобрать договор',
+    desc:'Пришли договор и задай вопрос. Найду нужные пункты и объясню простыми словами.',
+    example:'Сколько и когда платить за ремонт? За сколько дней предупредить, если передумаю?',
+    hint:'Работаю с PDF, DOCX и фото. Это не юридическая консультация.',
+    script:[
+      {type:'card', step:'1/2', title:'Читаю договор', text:'Ищу пункты про оплату, сроки и расторжение. Отвечу с цитатами.', button:'Дальше →'},
+      {type:'status', items:['✅ Читаю документ…','✅ Ищу нужные пункты…','✅ Проверяю сроки и суммы…']},
+      {type:'text', html:'Оплата — тремя этапами <b>(п. 3.2)</b>: аванс 30% в течение 3 дней после подписания, 40% — после черновых работ, 30% — после приёмки.<br><br>Расторжение <b>(п. 7.1)</b>: предупредить за 14 дней, удерживается 10% стоимости фактически выполненных работ.'},
+      {type:'list', title:'На что обратить внимание', items:[
+        'п. 5.4 — срок устранения недостатков 45 дней',
+        'п. 6.2 — штраф за просрочку 0,1% в день',
+        'Нет условия о порядке приёмки работ'
+      ]},
+      {type:'note', text:'Это не юридическая консультация. Проверьте документ с юристом перед подписанием.'},
+      {type:'actions', buttons:[['Скачать памятку PDF','pri','Памятка «Договор: главное» готова (демо)'],['Задать ещё вопрос','sec','В боте можно продолжить диалог по договору (демо)']]}
+    ]
+  },
+  {
+    id:'priemka', group:'remont', icon:'priemka', bg:'#F9E0D6', fg:'#D2693C',
+    title:'Чек-лист приёмки',
+    sub:'Проверим квартиру после ремонта по шагам',
+    h1:'Чек-лист приёмки',
+    desc:'Скажи, что принимаешь — квартиру после ремонта, скрытые работы или жильё от застройщика. Соберу чек-лист по зонам.',
+    example:'Принимаю двушку после ремонта у бригады. Составь чек-лист по комнатам, что проверить.',
+    hint:'Укажи тип объекта и этап — остальное сделаю сам.',
+    script:[
+      {type:'card', step:'1/2', title:'Собираю чек-лист', text:'Квартира после ремонта: 8 зон, 43 пункта. У каждого — что проверить и как проверить.', button:'Дальше →'},
+      {type:'status', items:['✅ Подбираю зоны…','✅ Добавляю проверки и нормы…','✅ Считаю пункты…','✅ Готово!']},
+      {type:'list', title:'Зоны чек-листа', items:[
+        'Стены — 8 пунктов','Пол — 6 пунктов','Потолок — 4 пункта','Окна и двери — 9 пунктов','Электрика — 7 пунктов','Сантехника — 6 пунктов','Вентиляция — 3 пункта'
+      ]},
+      {type:'text', html:'Пример пункта: <b>«Стены → трещины на стыках»</b> — осмотреть при боковом свете. Критичность: важно.'},
+      {type:'note', text:'Чек-лист — подсказка, а не заключение эксперта. Скрытые дефекты видны не всегда.'},
+      {type:'actions', buttons:[['Скачать чек-лист PDF','pri','Чек-лист PDF готов (демо)'],['Сохранить в объект','sec','Чек-лист сохранён в объект (демо)']]}
+    ]
+  },
+  {
+    id:'raskhody', group:'remont', icon:'raskhody', bg:'#DDEFE3', fg:'#2E7D4F',
+    title:'Расходы на ремонт',
+    sub:'Из чеков — таблица: сколько ушло и на что',
+    h1:'Расходы на ремонт',
+    desc:'Пришли фото чеков. Разложу покупки по категориям, посчитаю суммы и соберу таблицу.',
+    example:'Вот чеки из Леруа за неделю. Сколько ушло на плитку, а сколько на электрику?',
+    hint:'Можно несколько фото одним сообщением.',
+    script:[
+      {type:'status', items:['✅ Читаю чеки…','✅ Раскладываю покупки по категориям…','✅ Считаю суммы…']},
+      {type:'text', html:'Распознал <b>3 чека</b>, <b>14 покупок</b>. 2 позиции не читаются — пометил в таблице.'},
+      {type:'table', title:'Расходы за неделю', rows:[['Плитка и отделка','18 400 ₽'],['Электрика','7 900 ₽'],['Сантехника','4 250 ₽'],['Инструмент','2 100 ₽'],['Прочее','1 800 ₽']], foot:['Итого','34 450 ₽']},
+      {type:'text', html:'На плитку ушло <b>18 400 ₽</b> — больше половины недельного бюджета.'},
+      {type:'actions', buttons:[['Скачать Excel','pri','Таблица расходов готова (демо)'],['Сохранить в объект','sec','Расходы добавлены в объект (демо)'],['Разобрать ещё чеки','sec','В боте можно прислать следующие чеки (демо)']]}
+    ]
+  },
+  {
+    id:'dopraboty', group:'master', icon:'dopraboty', bg:'#F7E6CC', fg:'#B7791F',
+    title:'Допработы и пересчёт',
+    sub:'Добавлю в смету и покажу доплату',
+    h1:'Допработы и пересчёт',
+    desc:'Клиент просит ещё работ? Скажи, что добавить, — пересчитаю смету и покажу сумму доплаты.',
+    example:'Заказчик попросил добавить посудомойку в смету ванной. Пересчитай и покажи доплату.',
+    hint:'Если смета уже в объекте — просто назови объект.',
+    script:[
+      {type:'card', step:'1/2', title:'Пересчитываю смету', text:'База: смета ванной на 185 000 ₽. Добавляю посудомойку.', button:'Дальше →'},
+      {type:'status', items:['✅ Подбираю работы и материалы…','✅ Считаю доплату…','✅ Обновляю смету…']},
+      {type:'table', title:'Изменения', rows:[['+ Монтаж посудомоечной машины','4 500 ₽'],['+ Розетка и подводка','2 200 ₽'],['+ Материалы','6 000 ₽']], foot:['Доплата','12 700 ₽']},
+      {type:'text', html:'Новая сумма сметы: <b>197 700 ₽</b> (было 185 000 ₽). Текст для клиента готов.'},
+      {type:'quote', label:'Сообщение клиенту', text:'Добрый день! По вашей просьбе добавили посудомоечную машину: монтаж, розетка с подводкой и материалы. Доплата — 12 700 ₽, новая сумма по смете — 197 700 ₽. Подтвердите, пожалуйста.'},
+      {type:'actions', buttons:[['Скачать обновлённый PDF','pri','Обновлённая смета PDF готова (демо)'],['Скопировать сообщение','sec','Текст сообщения скопирован (демо)'],['Сохранить в объект','sec','Смета обновлена в объекте «Ванная» (демо)']]}
+    ]
+  },
+  {
+    id:'kp', group:'master', icon:'kp', bg:'#E9E1FB', fg:'#6B4FD8',
+    title:'Написать КП',
+    sub:'Коммерческое предложение по смете — текст и PDF',
+    h1:'Написать КП',
+    desc:'Назови объект, сумму и срок. Соберу коммерческое предложение с этапами и PDF на твоём фирменном бланке.',
+    example:'Сделай КП для клиента: ремонт санузла 4 м², смета на 185 000 ₽, срок 12 дней.',
+    hint:'Название компании и контакты возьму из профиля.',
+    script:[
+      {type:'card', step:'1/2', title:'Собираю КП', text:'Ремонт санузла 4 м² · 185 000 ₽ · 12 дней. Тон — деловой.', button:'Дальше →'},
+      {type:'status', items:['✅ Составляю структуру…','✅ Разбиваю этапы и сроки…','✅ Оформляю PDF…']},
+      {type:'list', title:'КП готово — что внутри', items:[
+        'Что входит в работы','Этапы и сроки','Стоимость: 185 000 ₽','Что не входит','Гарантия 12 месяцев','Контакты и дата'
+      ]},
+      {type:'quote', label:'Текст для отправки в мессенджер', text:'Добрый день! Подготовили коммерческое предложение по ремонту санузла 4 м²: стоимость 185 000 ₽, срок 12 дней. Подробности — в PDF.'},
+      {type:'actions', buttons:[['Скачать КП PDF','pri','КП на бланке готово (демо)'],['Скопировать текст','sec','Текст КП скопирован (демо)'],['Отправить клиенту','sec','В боте откроется отправка (демо)']]}
+    ]
+  },
+  {
+    id:'postavshiku', group:'master', icon:'postavshiku', bg:'#DDEFE3', fg:'#2E7D4F',
+    title:'Заявка поставщику',
+    sub:'Соберу список материалов из сметы',
+    h1:'Заявка поставщику',
+    desc:'Пришли смету или выбери объект. Соберу список материалов с количеством и текстом заявки для поставщика.',
+    example:'Собери заявку поставщику по смете ванной: плитка, клей, фитинги.',
+    hint:'Выгружу в Excel и подготовлю сообщение поставщику.',
+    script:[
+      {type:'status', items:['✅ Беру смету ванной…','✅ Объединяю дубли…','✅ Добавляю запас…','✅ Готово!']},
+      {type:'text', html:'Собрал заявку по смете ванной: <b>12 позиций</b>, дубли объединил.'},
+      {type:'table', title:'Закупка', rows:[['Плитка керамогранит 600×600','22 м²'],['Клей плиточный','5 меш.'],['Грунтовка','20 л'],['Фитинги PPR','компл.']], foot:['Всего позиций','12']},
+      {type:'quote', label:'Текст заявки поставщику', text:'Добрый день! Нужны материалы по объекту «Ванная»: плитка, клей, грунтовка, фитинги. Просьба подтвердить наличие, цены и срок поставки.'},
+      {type:'actions', buttons:[['Скачать Excel','pri','Заявка Excel готова (демо)'],['Скопировать текст','sec','Текст заявки скопирован (демо)'],['Сохранить в объект','sec','Заявка сохранена в объект (демо)']]}
+    ]
+  }
+];
+
+const GROUPS = {
+  remont: 'Ремонт и дом',
+  master: 'Мастерам и бригадам'
+};
+
+const ROLES = {
+  private: { name:'Частник', start:['proverka_smeta','priemka','raskhody'] },
+  master:  { name:'Мастер',  start:['smeta','dopraboty','kp'] },
+  company: { name:'Компания', start:['kp','postavshiku','smeta'] }
+};
+
+const PLANS = [
+  {code:'trial', name:'Пробный период', price:'0 ₽', period:'7 дней', credits:'30 кредитов', feat:['Все 8 навыков','Голосовой ввод','1 объект'], btn:'Активен до 8 января', disabled:true},
+  {code:'plus', name:'Плюс', price:'299 ₽', period:'/мес', credits:'60 кредитов в месяц', feat:['Все навыки частника','Голос, PDF и Excel','До 3 объектов'], btn:'Оформить Плюс'},
+  {code:'master', name:'Мастер', price:'690 ₽', period:'/мес', credits:'200 кредитов в месяц', feat:['Сметы, КП, допработы, заявки','Бренд в КП','До 10 объектов'], btn:'Оформить Мастер', pop:true, dark:true},
+  {code:'brigade', name:'Бригада', price:'1 490 ₽', period:'/мес', credits:'500 кредитов в месяц', feat:['5 участников','До 30 объектов','Общие объекты и роли'], btn:'Оформить Бригаду'},
+  {code:'company', name:'Компания', price:'4 900 ₽', period:'/мес', credits:'2 000 кредитов в месяц', feat:['15 участников','Объекты без лимита','Приоритетная поддержка'], btn:'Оформить Компанию'}
+];
+
+/* =========================================================
+   STATE + HELPERS
+   ========================================================= */
+const state = {
+  role:'private',
+  screen:'home',
+  skillId:null,
+  stack:[],
+  catalogQuery:'',
+  limitLeft:30
+};
+
+const $body = document.getElementById('appBody');
+const $title = document.getElementById('appTitle');
+const $back = document.getElementById('backBtn');
+const $toast = document.getElementById('toast');
+
+const MASCOT = '<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="33" ry="6" fill="#000" opacity=".07"/><path d="M30 70 Q30 86 60 86 Q90 86 90 70 L90 96 Q90 106 60 106 Q30 106 30 96 Z" fill="#3B6FD4"/><path d="M44 86 L60 96 L76 86 L76 106 L44 106 Z" fill="#2F5DB8"/><circle cx="60" cy="56" r="30" fill="#F8D8BE"/><circle cx="49" cy="57" r="4" fill="#17171A"/><circle cx="71" cy="57" r="4" fill="#17171A"/><path d="M51 69 Q60 76 69 69" stroke="#17171A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M31 46 Q31 24 60 24 Q89 24 89 46 Z" fill="#F2B33D"/><rect x="24" y="42" width="72" height="9" rx="4.5" fill="#E39B22"/><rect x="54" y="25" width="12" height="18" rx="3" fill="#F7C45B"/></svg>';
+
+function el(html){ const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; }
+function escapeHTML(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function skill(id){ return SKILLS.find(s => s.id === id); }
+
+let toastTimer = null;
+function toast(text){
+  $toast.textContent = text;
+  $toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $toast.classList.remove('show'), 2200);
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+function navTo(screen, params = {}, push = true){
+  if(push && state.screen && !(state.screen === screen && state.skillId === params.skillId)){
+    state.stack.push({ screen: state.screen, skillId: state.skillId, scroll: $body.scrollTop });
+  }
+  state.screen = screen;
+  state.skillId = params.skillId || null;
+  render();
+  $body.scrollTop = 0;
+}
+function goBack(){
+  stopChat();
+  const prev = state.stack.pop();
+  if(!prev){ navTo('home', {}, false); return; }
+  state.screen = prev.screen;
+  state.skillId = prev.skillId || null;
+  render();
+  $body.scrollTop = prev.scroll || 0;
+}
+
+$back.addEventListener('click', goBack);
+
+document.getElementById('roleSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-role]');
+  if(!btn) return;
+  state.role = btn.dataset.role;
+  document.querySelectorAll('#roleSeg button').forEach(b => b.classList.toggle('on', b === btn));
+  if(state.screen === 'chat'){ stopChat(); state.screen = 'home'; state.skillId = null; state.stack = []; }
+  render();
+});
+
+document.querySelectorAll('.panel-nav button').forEach(b => {
+  b.addEventListener('click', () => {
+    stopChat();
+    state.stack = [];
+    navTo(b.dataset.nav, {}, false);
+  });
+});
+
+function render(){
+  $back.style.visibility = state.stack.length ? 'visible' : 'hidden';
+  switch(state.screen){
+    case 'home': renderHome(); break;
+    case 'catalog': renderCatalog(); break;
+    case 'card': renderCard(); break;
+    case 'tariffs': renderTariffs(); break;
+    case 'help': renderHelp(); break;
+    case 'chat': renderChatScreen(); break;
+  }
+}
+
+/* =========================================================
+   HOME
+   ========================================================= */
+function taskRow(s, showBadge = true){
+  return `
+    <button class="task-row" data-open="${s.id}">
+      <span class="task-ico" style="background:${s.bg};color:${s.fg}">${ICONS[s.icon]}</span>
+      <span class="task-txt">
+        <span class="task-title">${escapeHTML(s.title)}${showBadge && s.group === 'master' ? '<span class="badge">Для мастеров</span>' : ''}</span>
+        <span class="task-sub">${escapeHTML(s.sub)}</span>
+      </span>
+      <span class="chev">›</span>
+    </button>`;
+}
+
+function renderHome(){
+  $title.textContent = 'OpenREM — твой ИИ-помощник по ремонту';
+  const start = ROLES[state.role].start.map(skill);
+  const pct = Math.round(state.limitLeft / 30 * 100);
+  $body.innerHTML = `
+    <section class="greet">
+      <div>
+        <h1>Здравствуйте,<br>Сергей!</h1>
+        <p>Выбери задачу. Продолжим в чате.</p>
+      </div>
+      <div class="mascot">${MASCOT}</div>
+    </section>
+
+    <section class="list-card">
+      <h2>С чего начать</h2>
+      ${start.map(s => taskRow(s, false)).join('')}
+      <button class="all-btn" data-nav="catalog">＋ Все 8 задач <span class="chev">›</span></button>
+    </section>
+
+    <section class="trial">
+      <div class="trial-top"><b>Пробный период</b><span>до 8 января</span></div>
+      <div class="trial-sub">Осталось <b>${pct}%</b> лимита на ИИ</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="trial-left">${state.limitLeft} из 30 кредитов</div>
+      <button class="pill-btn" data-nav="tariffs">Выбрать тариф <span class="chev">›</span></button>
+    </section>
+
+    <button class="help-link" data-nav="help">Помощь</button>
+    <div class="footer-mark">@openrem</div>
+  `;
+  bindBody();
+}
+
+/* =========================================================
+   CATALOG
+   ========================================================= */
+function renderCatalog(){
+  $title.textContent = 'OpenREM — что я умею';
+  $body.innerHTML = `
+    <h1 class="page-h1">Что я умею</h1>
+    <p class="page-sub">Выбери задачу, чтобы увидеть пример.</p>
+    <input class="search" id="catalogSearch" type="search" placeholder="Найти задачу: смета, договор, чек…" value="${escapeHTML(state.catalogQuery)}">
+    <div id="catalogList"></div>
+    <div class="footer-mark">@openrem</div>
+  `;
+  const input = document.getElementById('catalogSearch');
+  input.addEventListener('input', () => { state.catalogQuery = input.value; paintCatalog(); });
+  paintCatalog();
+  bindBody();
+}
+
+function paintCatalog(){
+  const q = state.catalogQuery.trim().toLowerCase();
+  const order = state.role === 'private' ? ['remont','master'] : ['master','remont'];
+  const list = document.getElementById('catalogList');
+  if(!list) return;
+  let html = '';
+  order.forEach(g => {
+    const items = SKILLS.filter(s => s.group === g && (!q || (s.title + ' ' + s.sub).toLowerCase().includes(q)));
+    if(!items.length) return;
+    html += `<div class="group-title">${GROUPS[g]}</div><div class="list-card">${items.map(s => taskRow(s, g === 'master' && state.role === 'private')).join('')}</div>`;
+  });
+  if(!html){
+    html = `<div class="empty">Ничего не нашлось. Напишите Рему в чат, что нужно сделать, — подберу навык или запишу пожелание.</div>`;
+  }
+  list.innerHTML = html;
+  list.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => navTo('card', { skillId: b.dataset.open })));
+}
+
+/* =========================================================
+   SKILL CARD
+   ========================================================= */
+function renderCard(){
+  const s = skill(state.skillId);
+  if(!s){ navTo('catalog', {}, false); return; }
+  $title.textContent = 'OpenREM — ' + s.title;
+  $body.innerHTML = `
+    <div class="lang-row"><span class="lang">🌐 RU ⌄</span></div>
+    <h1 class="card-h1">${escapeHTML(s.h1)}</h1>
+    <p class="card-desc">${escapeHTML(s.desc)}</p>
+    <div class="example">
+      <h3>Пример запроса</h3>
+      <p>${escapeHTML(s.example)}</p>
+    </div>
+    <p class="hint">${escapeHTML(s.hint)}</p>
+    <button class="cta" id="tryBtn"><span>Попробовать в чате</span><span class="cta-arrow">↗</span></button>
+    <div class="footer-mark">@openrem</div>
+  `;
+  document.getElementById('tryBtn').addEventListener('click', () => navTo('chat', { skillId: s.id }));
+}
+
+/* =========================================================
+   TARIFFS
+   ========================================================= */
+function renderTariffs(){
+  $title.textContent = 'OpenREM — тарифы';
+  $body.innerHTML = `
+    <h1 class="page-h1">Выберите тариф</h1>
+    <p class="page-sub">Лимит — это кредиты на ИИ-задачи. Простая задача — 1 кредит, смета или КП — 2 кредита.</p>
+    ${PLANS.map(p => `
+      <div class="plan ${p.pop ? 'pop' : ''}">
+        <div class="plan-head">
+          <div class="plan-name">${p.name}</div>
+          <div class="plan-price">${p.price} <small>${p.period}</small></div>
+        </div>
+        <div class="plan-cred">${p.credits}</div>
+        <ul class="plan-feat">${p.feat.map(f => `<li>${f}</li>`).join('')}</ul>
+        <button class="plan-btn ${p.dark ? 'dark' : ''}" data-plan="${p.code}" ${p.disabled ? 'disabled' : ''}>${p.btn}</button>
+      </div>
+    `).join('')}
+    <div class="plan">
+      <div class="plan-head"><div class="plan-name">Пакеты кредитов</div></div>
+      <ul class="plan-feat" style="margin-bottom:0">
+        <li>+50 кредитов — 149 ₽</li>
+        <li>+100 кредитов — 249 ₽</li>
+        <li>+300 кредитов — 590 ₽</li>
+      </ul>
+    </div>
+    <p class="hint" style="margin-top:10px;text-align:center">Оплата в Telegram и MAX. Отменить можно в любой момент.</p>
+  `;
+  $body.querySelectorAll('.plan-btn:not([disabled])').forEach(b => {
+    b.addEventListener('click', () => toast('В демо оплата не подключена — тариф «' + PLANS.find(p => p.code === b.dataset.plan).name + '»'));
+  });
+}
+
+/* =========================================================
+   HELP
+   ========================================================= */
+function renderHelp(){
+  $title.textContent = 'OpenREM — помощь';
+  $body.innerHTML = `
+    <h1 class="page-h1">Помощь</h1>
+    <div class="list-card" style="padding:6px 20px 16px">
+      <p style="margin:16px 0 12px;font-size:15px;line-height:1.55"><b>Как надиктовать замер.</b><br>Коротко: помещение, размеры, что делаем. Например: «Ванная 2 на 3, высота 2,7. Плитка на стены 18 квадратов, на пол 6».</p>
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.55"><b>Откуда цены.</b><br>Усреднённые по вашему региону на дату расчёта. Это ориентир, а не оферта.</p>
+      <p style="margin:0 0 12px;font-size:15px;line-height:1.55"><b>Кредиты.</b><br>Если задача не получилась, кредиты возвращаются сами.</p>
+      <p style="margin:0;font-size:15px;line-height:1.55"><b>Поддержка.</b><br>Напишите «поддержка» в чат — ответим в течение дня.</p>
+    </div>
+    <div class="footer-mark">@openrem</div>
+  `;
+}
+
+/* =========================================================
+   CHAT
+   ========================================================= */
+let chat = {
+  skillId:null, script:[], idx:0, busy:false, done:false, started:false
+};
+let typingEl = null;
+let runToken = 0;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function stopChat(){ chat.busy = false; chat.started = false; runToken++; if(typingEl){ typingEl.remove(); typingEl = null; } }
+
+function renderChatScreen(){
+  const s = skill(state.skillId);
+  if(!s){ navTo('home', {}, false); return; }
+  $title.textContent = 'OpenREM — чат с Ремом';
+  stopChat();
+  chat = { skillId:s.id, script:s.script, idx:0, busy:false, done:false, started:false };
+  $body.innerHTML = `
+    <div class="chat-screen">
+      <div class="chat-head">
+        <div class="chat-ava">${MASCOT}</div>
+        <div><b>Рем · ИИ-помощник</b><span>на связи</span></div>
+      </div>
+      <div class="chat-log" id="chatLog">
+        <div class="chat-note">Демо-сценарий навыка «${escapeHTML(s.title)}». Нажми «Отправить» — пример запроса уже в поле ввода.</div>
+      </div>
+      <div class="chat-input" id="chatForm">
+        <input id="chatInput" type="text" placeholder="Сообщение…" autocomplete="off" value="${escapeHTML(s.example)}">
+        <button class="send" type="button" id="sendBtn" aria-label="Отправить">
+          <svg viewBox="0 0 24 24"><path d="M21 3L3 10.5l6.8 2.7L12.5 20z"/><path d="M9.8 13.2L21 3"/></svg>
+        </button>
+      </div>
+    </div>
+  `;
+
+  function submitChat(){
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if(!text || chat.busy) return;
+    input.value = '';
+    addUserMsg(text);
+    if(chat.done){
+      botText('Это демо-сценарий завершён. В боте здесь начнётся новая задача — открой другую карточку.');
+      return;
+    }
+    if(!chat.started){
+      chat.started = true;
+      runScript();
+    }
+  }
+  document.getElementById('sendBtn').addEventListener('click', submitChat);
+  document.getElementById('chatInput').addEventListener('keydown', e => {
+    if(e.key === 'Enter'){ e.preventDefault(); submitChat(); }
+  });
+}
+
+function scrollChat(){
+  const log = document.getElementById('chatLog');
+  if(log) log.scrollTop = log.scrollHeight;
+}
+
+function addUserMsg(text){
+  const log = document.getElementById('chatLog');
+  const b = el(`<div class="bubble user">${escapeHTML(text)}</div>`);
+  log.appendChild(b);
+  scrollChat();
+}
+
+function showTyping(){
+  const log = document.getElementById('chatLog');
+  if(!log || typingEl) return;
+  typingEl = el('<div class="typing"><i></i><i></i><i></i></div>');
+  log.appendChild(typingEl);
+  scrollChat();
+}
+function hideTyping(){ if(typingEl){ typingEl.remove(); typingEl = null; } }
+
+function botText(html){
+  const log = document.getElementById('chatLog');
+  if(!log) return;
+  const b = el(`<div class="bubble">${html}</div>`);
+  log.appendChild(b);
+  scrollChat();
+}
+function botNote(text){
+  const log = document.getElementById('chatLog');
+  if(!log) return;
+  log.appendChild(el(`<div class="chat-note">${escapeHTML(text)}</div>`));
+  scrollChat();
+}
+
+function tableHTML(st){
+  return `
+    ${st.title ? `<div class="tbl-title">${escapeHTML(st.title)}</div>` : ''}
+    <table class="tbl"><tbody>
+      ${st.rows.map(r => `<tr><td>${escapeHTML(r[0])}</td><td>${escapeHTML(r[1])}</td></tr>`).join('')}
+      ${st.foot ? `<tr class="foot"><td>${escapeHTML(st.foot[0])}</td><td>${escapeHTML(st.foot[1])}</td></tr>` : ''}
+    </tbody></table>`;
+}
+
+async function runScript(){
+  const token = ++runToken;
+  chat.busy = true;
+  while(chat.idx < chat.script.length){
+    if(token !== runToken) return;
+    const st = chat.script[chat.idx];
+    const log = document.getElementById('chatLog');
+    if(!log) return;
+
+    if(st.type === 'card'){
+      showTyping();
+      await sleep(850);
+      if(token !== runToken) return;
+      hideTyping();
+      const card = el(`
+        <div class="step-card">
+          <div class="step-num">${st.step} · ${escapeHTML(st.title)}</div>
+          <div class="step-text">${escapeHTML(st.text)}</div>
+          <button class="step-btn">${escapeHTML(st.button)}</button>
+        </div>`);
+      card.querySelector('.step-btn').addEventListener('click', () => {
+        card.querySelector('.step-btn').disabled = true;
+        chat.idx++;
+        runScript();
+      });
+      log.appendChild(card);
+      scrollChat();
+      chat.busy = false;
+      return;
+    }
+
+    if(st.type === 'chips'){
+      showTyping();
+      await sleep(850);
+      if(token !== runToken) return;
+      hideTyping();
+      const b = el(`<div class="bubble">${st.text}</div>`);
+      const wrap = b.querySelector('.chips');
+      st.chips.forEach(ch => {
+        const btn = el(`<button class="chip" type="button">${escapeHTML(ch.label)}</button>`);
+        btn.addEventListener('click', async () => {
+          wrap.querySelectorAll('button').forEach(x => x.disabled = true);
+          chat.idx++;
+          if(ch.after){
+            const t = ++runToken;
+            chat.busy = true;
+            showTyping();
+            await sleep(700);
+            if(t !== runToken) return;
+            hideTyping();
+            botText(escapeHTML(ch.after));
+          }
+          runScript();
+        });
+        wrap.appendChild(btn);
+      });
+      log.appendChild(b);
+      scrollChat();
+      chat.busy = false;
+      return;
+    }
+
+    if(st.type === 'status'){
+      showTyping();
+      await sleep(700);
+      if(token !== runToken) return;
+      hideTyping();
+      const b = el('<div class="bubble"><div class="status-list"></div></div>');
+      const listBox = b.querySelector('.status-list');
+      log.appendChild(b);
+      for(const line of st.items){
+        await sleep(430);
+        if(token !== runToken) return;
+        listBox.appendChild(el(`<div class="status-line">${escapeHTML(line)}</div>`));
+        scrollChat();
+      }
+      await sleep(320);
+      chat.idx++;
+      continue;
+    }
+
+    if(st.type === 'actions'){
+      showTyping();
+      await sleep(700);
+      if(token !== runToken) return;
+      hideTyping();
+      const b = el('<div class="bubble">Готово! Что дальше?<div class="actions"></div></div>');
+      const box = b.querySelector('.actions');
+      st.buttons.forEach(([label, kind, msg]) => {
+        const btn = el(`<button class="act ${kind}" type="button">${escapeHTML(label)}</button>`);
+        btn.addEventListener('click', () => toast(msg));
+        box.appendChild(btn);
+      });
+      log.appendChild(b);
+      scrollChat();
+      chat.idx++;
+      chat.done = true;
+      chat.busy = false;
+      return;
+    }
+
+    if(st.type === 'note'){
+      await sleep(350);
+      if(token !== runToken) return;
+      botNote(st.text);
+      chat.idx++;
+      continue;
+    }
+
+    // simple bot messages
+    showTyping();
+    await sleep(800);
+    if(token !== runToken) return;
+    hideTyping();
+
+    if(st.type === 'text'){
+      botText(st.html || escapeHTML(st.text));
+    } else if(st.type === 'table'){
+      botText(tableHTML(st));
+    } else if(st.type === 'list'){
+      botText(`<div class="chat-list"><div class="lt">${escapeHTML(st.title)}</div><ul>${st.items.map(i => `<li>${escapeHTML(i)}</li>`).join('')}</ul></div>`);
+    } else if(st.type === 'quote'){
+      botText(`<div class="quote-label">${escapeHTML(st.label)}</div><div class="quote">${escapeHTML(st.text)}</div>`);
+    }
+    chat.idx++;
+    await sleep(260);
+  }
+  chat.busy = false;
+}
+
+/* =========================================================
+   DELEGATED CLICKS INSIDE BODY
+   ========================================================= */
+function bindBody(){
+  $body.querySelectorAll('[data-open]').forEach(b => {
+    if(b.dataset.bound) return;
+    b.dataset.bound = '1';
+    b.addEventListener('click', () => navTo('card', { skillId: b.dataset.open }));
+  });
+  $body.querySelectorAll('[data-nav]').forEach(b => {
+    if(b.dataset.bound) return;
+    b.dataset.bound = '1';
+    b.addEventListener('click', () => {
+      const target = b.dataset.nav;
+      if(target === 'catalog') state.catalogQuery = '';
+      navTo(target);
+    });
+  });
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+render();
+</script>
+</body>
+</html>
